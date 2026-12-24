@@ -1,96 +1,52 @@
-# Talent Challenge: Tres en Raya (Tic Tac Toe)
+# Tic-tac-toe
 
-Juego clásico de Tres en Raya desarrollado como reto Full Stack . Incluye frontend con Next.js, backend con API(Server Actions), persistencia de partidas y estadísticas en MongoDB, y lógica de juego robusta.
+You play against the machine, and the games and the statistics are saved in MongoDB. Next.js and TypeScript. It was a technical challenge from May 2025, and I reorganised the code in July. The game is in Spanish.
 
----
+## Can you beat it?
 
-## 🚀 Funcionalidades principales
-- Juega partidas de Tres en Raya (Tic Tac Toe) en web.
-- Persistencia de partidas y estadísticas en MongoDB.
-- Ranking de jugador e IA en tiempo real.
-- Interfaz responsive y moderna.
-- Lógica de validación robusta y testada.
-- El juego se reinicia solo
+Yes, but only in 12 ways. The machine wins if it can, blocks you if you're about to win, and if not, it takes the centre, then a corner. It doesn't look further, so it doesn't see a double threat coming.
 
----
+I know there are 12 because a test plays every possible game. One of them is top left, bottom right, bottom left, bottom middle.
 
-## 🛠️ Tecnologías utilizadas
-- **Frontend & Backend:** Next.js (App Router), React, TypeScript
-- **Base de datos:** MongoDB
-- **Testing:** Jest
-- **Linting:** ESLint
-- **Iconos** React icons
-- **Contenedores:** Docker, Docker Compose
+## What I found when I came back
 
----
+In July I moved the rules to `src/domain/rules/GameRules.ts`, but the tests kept checking the old copy, which the game didn't use any more. They were green and proved nothing. In December 2026 I deleted the copy and pointed the tests at the real rules.
 
-## 📁 Estructura del proyecto
+## Where to look
 
-- `src/app/` — Entrypoint Next.js, layout, página principal y estilos globales.
-- `src/components/` — Componentes UI reutilizables (GameBoard, GameStats).
-- `src/db/` — Conexión a MongoDB y modelos de datos (`Game`, `Stats`).
-- `src/hooks/` — Hooks personalizados para estado de juego y estadísticas.
-- `src/lib/` — Lógica de negocio, utilidades, tipos y acciones backend.
-- `src/__tests__/` — Pruebas unitarias de la lógica principal.
+| Folder | What it does |
+| --- | --- |
+| `src/domain` | The board and the rules, without Next.js or MongoDB |
+| `src/application` | A turn: check whose move it is, play, save, count |
+| `src/infrastructure` | MongoDB |
+| `src/lib/actions.ts` | Server actions. They check everything the browser sends |
 
----
+## Run it
 
-## ⚡ Instalación y ejecución
+You need Docker.
 
-### Opción recomendada: Docker
+```bash
+./start.sh
+```
 
-1. Clona el repositorio y entra en la carpeta:
-   ```bash
-   git clone https://github.com/jdds97/tic-tac-toe.git
-   cd tic-tac-toe
-   ```
-2. Arranca el entorno de desarrollo:
-   ```bash
-   ./start.sh
-   ```
-   O en Windows:
-   ```powershell
-   ./start.ps1
-   ```
-   Esto levantará la app y MongoDB usando Docker Compose. Las dependencias se instalan automáticamente dentro del contenedor.
+In another terminal:
 
-   **Importante:** Para ejecutar comandos como `npm run dev`, `npm test`, etc., hazlo dentro del contenedor:
-   ```bash
-   docker compose exec -u node app bash
-   # Ya dentro del contenedor
-   npm run dev
-   ```
+```bash
+docker compose exec -u node app npm run dev
+```
 
-### Opción manual (sin Docker)
+Then open <http://localhost:3000>. On Windows, use `./start.ps1`.
 
-1. Instala las dependencias:
-   ```bash
-   npm install
-   ```
-2. Crea un archivo `.env.local` con la URI de tu base de datos MongoDB:
-   ```env
-   MONGODB_URI=mongodb://localhost:27017/tic-tac-toe
-   ```
-3. Inicia el entorno de desarrollo:
-   ```bash
-   npm run dev
-   ```
+Without Docker, you need MongoDB:
 
----
+```bash
+npm install
+echo "MONGODB_URI=mongodb://localhost:27017/tic-tac-toe" > .env.local
+npm run dev
+```
 
-## 🧪 Testing
-- Ejecuta los tests unitarios:
-  ```bash
-  npm test
-  ```
-- Los tests principales están en `src/__tests__/gameLogic.test.ts`.
+## Tests
 
----
-
-## 📝 Buenas prácticas y desarrollo
-- El histórico de Git refleja la toma de decisiones y evolución del proyecto.
-- El código está documentado y sigue buenas prácticas de TypeScript y React.
-- El backend valida todos los inputs y es robusto ante datos inválidos.
-- Implementadas server actions más simples y menos código con interacción directa con la bbdd
-- Se han utilizado contenedores Docker para aislar dependencias y facilitar la colaboración entre diferentes equipos de desarrollo.
-
+```bash
+npm test
+```
