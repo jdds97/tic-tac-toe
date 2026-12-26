@@ -1,6 +1,8 @@
 # Tic-tac-toe
 
-You play against the machine, and the games and the statistics are saved in MongoDB. Next.js and TypeScript. It was a technical challenge from May 2025, and I reorganised the code in July. The game is in Spanish.
+You play against the machine, and the games and the ranking are saved in MongoDB. Next.js and TypeScript. The game is in Spanish.
+
+![The board after a win, next to the ranking](docs/game.webp)
 
 ## Can you beat it?
 
@@ -8,45 +10,56 @@ Yes, but only in 12 ways. The machine wins if it can, blocks you if you're about
 
 I know there are 12 because a test plays every possible game. One of them is top left, bottom right, bottom left, bottom middle.
 
-## What I found when I came back
-
-In July I moved the rules to `src/domain/rules/GameRules.ts`, but the tests kept checking the old copy, which the game didn't use any more. They were green and proved nothing. In December 2026 I deleted the copy and pointed the tests at the real rules.
-
-## Where to look
-
-| Folder | What it does |
-| --- | --- |
-| `src/domain` | The board and the rules, without Next.js or MongoDB |
-| `src/application` | A turn: check whose move it is, play, save, count |
-| `src/infrastructure` | MongoDB |
-| `src/lib/actions.ts` | Server actions. They check everything the browser sends |
-
 ## Run it
 
 You need Docker.
 
 ```bash
-./start.sh
+docker compose up --build
 ```
 
-In another terminal:
+Then open <http://localhost:3000>.
+
+To work on the code, start only the database and run the web on your machine:
 
 ```bash
-docker compose exec -u node app npm run dev
-```
-
-Then open <http://localhost:3000>. On Windows, use `./start.ps1`.
-
-Without Docker, you need MongoDB:
-
-```bash
+docker compose up -d mongodb
 npm install
 echo "MONGODB_URI=mongodb://localhost:27017/tic-tac-toe" > .env.local
 npm run dev
 ```
 
+## How it's built
+
+The rules don't know that Next.js or MongoDB exist. Every arrow points to the domain.
+
+```mermaid
+flowchart LR
+  page["Page and useGame hook"] --> actions["Server actions"]
+  actions --> service["GameService"]
+  service --> domain["GameEntity and GameRules"]
+  service --> ports["Ports"]
+  mongo["MongoDB repositories"] -. implement .-> ports
+```
+
+| Folder | What it does |
+| --- | --- |
+| `src/domain` | The game and its rules. `GameEntity.play()` checks the turn and the cell, and decides who won |
+| `src/application` | A turn: find the game, play, save, count. It asks for what it needs in `ports.ts` |
+| `src/infrastructure/mongo` | The repositories. The ranking adds up inside the database, so two games that end together both count |
+| `src/lib/actions.ts` | What the browser can call. It checks everything that comes in |
+
+## Mistakes I fixed later
+
+- **Tests that proved nothing.** I moved the rules to the domain, but the tests kept checking an old copy that the game didn't use. They were green all the time. Now there is only one copy.
+- **One failed connection broke the server.** The code kept the failed connection and used it for ever. Now the next call tries again.
+- **A domain that depended on MongoDB.** The rules took their types from a file that imported Mongoose. Now they have their own.
+
 ## Tests
 
 ```bash
 npm test
+npm run lint
 ```
+
+They play complete games through `GameService` with the data in memory. There are no automatic tests with a real MongoDB or in the browser.

@@ -1,19 +1,15 @@
-FROM node:23-slim
-
+FROM node:24-slim AS build
 WORKDIR /app
-
-# Copiar archivos de dependencias
 COPY package.json package-lock.json ./
-
-
-# Copiar el resto del código fuente
+RUN npm ci
 COPY . .
+RUN npm run build
 
-# Dar permisos de escritura al usuario node sobre /app
-RUN chown -R node:node /app
-
+FROM node:24-slim
+WORKDIR /app
+ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
+COPY --from=build --chown=node:node /app/.next/standalone ./
+COPY --from=build --chown=node:node /app/.next/static ./.next/static
 USER node
-
 EXPOSE 3000
-
-CMD ["bash"]
+CMD ["node", "server.js"]
