@@ -1,138 +1,51 @@
 'use server';
-import { revalidatePath } from 'next/cache';
-import { Board, GameStats, Move, ServerActionResponse } from './types';
-import { GameService } from '@/application/services/GameService';
-import { StatsService } from '@/application/services/StatsService';
-import { GameRepository } from '@/infrastructure/repositories/GameRepository';
-import { StatsRepository } from '@/infrastructure/repositories/StatsRepository';
-import { validateMove, validateGameId } from './validation/schemas';
 
-function createGameService(): GameService {
-  const gameRepository = new GameRepository();
-  const statsRepository = new StatsRepository();
-  return new GameService(gameRepository, statsRepository);
-}
+import { ZodError } from 'zod';
+import { GameService } from '@/application/GameService';
+import { GameEntity } from '@/domain/entities/Game';
+import { GameStats, Move } from '@/domain/types';
+import { MongoGameRepository } from '@/infrastructure/mongo/MongoGameRepository';
+import { MongoStatsRepository } from '@/infrastructure/mongo/MongoStatsRepository';
+import { GameIdSchema, MoveSchema } from './schemas';
+import { ActionResponse, GameView } from './types';
 
-function createStatsService(): StatsService {
-  const statsRepository = new StatsRepository();
-  return new StatsService(statsRepository);
-}
+const service = new GameService(new MongoGameRepository(), new MongoStatsRepository());
 
-export async function iniciarJuego(): Promise<ServerActionResponse<{ gameId: string, tablero: Board, turno: string }>> {
+const toView = (game: GameEntity): GameView => ({
+  gameId: game.id,
+  tablero: game.board,
+  turno: game.currentPlayer,
+  estadoJuego: game.state,
+});
+
+/** El navegador siempre recibe una respuesta: los datos o un mensaje. */
+async function respond<T>(action: () => Promise<T>): Promise<ActionResponse<T>> {
   try {
-    const gameService = createGameService();
-    const game = await gameService.startGame();
-    
-    return {
-      success: true,
-      data: {
-        gameId: game.id,
-        tablero: game.board,
-        turno: game.currentPlayer
-      }
-    };
+    return { success: true, data: await action() };
   } catch (error) {
-    return {
-      success: false,
-      message: `Error al iniciar el juego: ${error instanceof Error ? error.message : String(error)}`
-    };
+    if (error instanceof ZodError) return { success: false, message: error.issues[0].message };
+    return { success: false, message: error instanceof Error ? error.message : String(error) };
   }
 }
 
-export async function reiniciarJuego(): Promise<ServerActionResponse<{ gameId: string, tablero: Board, turno: string }>> {
-  try {
-    const gameService = createGameService();
-    const game = await gameService.restartGame();
-    
-    revalidatePath('/');
-    
-    return {
-      success: true,
-      data: {
-        gameId: game.id,
-        tablero: game.board,
-        turno: game.currentPlayer
-      }
-    };
-  } catch (error) {
-    return {
-      success: false,
-      message: `Error al reiniciar el juego: ${error instanceof Error ? error.message : String(error)}`
-    };
-  }
+export async function iniciarJuego(): Promise<ActionResponse<GameView>> {
+  return respond(async () => toView(await service.startGame()));
 }
 
-export async function realizarMovimientoJugador(
-  gameId: string,
-  movimiento: Move
-): Promise<ServerActionResponse<{ tablero: Board, turno: string, estado: string, ganador: string | null }>> {
-  try {
-    const validatedGameId = validateGameId(gameId);
-    const validatedMove = validateMove(movimiento);
-    
-    const gameService = createGameService();
-    const game = await gameService.makePlayerMove(validatedGameId, validatedMove);
-    
-    revalidatePath('/');
-    
-    return {
-      success: true,
-      data: {
-        tablero: game.board,
-        turno: game.currentPlayer,
-        estado: game.state,
-        ganador: game.winner
-      }
-    };
-  } catch (error) {
-    return {
-      success: false,
-      message: `Error al realizar movimiento: ${error instanceof Error ? error.message : String(error)}`
-    };
-  }
+export async function reiniciarJuego(): Promise<ActionResponse<GameView>> {
+  return respond(async () => toView(await service.restartGame()));
 }
 
-export async function realizarMovimientoIA(
-  gameId: string
-): Promise<ServerActionResponse<{ tablero: Board, turno: string, estado: string, ganador: string | null }>> {
-  try {
-    const validatedGameId = validateGameId(gameId);
-    
-    const gameService = createGameService();
-    const game = await gameService.makeAIMove(validatedGameId);
-    
-    revalidatePath('/');
-    
-    return {
-      success: true,
-      data: {
-        tablero: game.board,
-        turno: game.currentPlayer,
-        estado: game.state,
-        ganador: game.winner
-      }
-    };
-  } catch (error) {
-    return {
-      success: false,
-      message: `Error en el movimiento de la IA: ${error instanceof Error ? error.message : String(error)}`
-    };
-  }
+export async function realizarMovimientoJugador(gameId: string, movimiento: Move): Promise<ActionResponse<GameView>> {
+  return respond(async () =>
+    toView(await service.makePlayerMove(GameIdSchema.parse(gameId), MoveSchema.parse(movimiento)))
+  );
 }
 
-export async function obtenerEstadisticas(): Promise<ServerActionResponse<GameStats>> {
-  try {
-    const statsService = createStatsService();
-    const stats = await statsService.getStats();
-    
-    return {
-      success: true,
-      data: stats
-    };
-  } catch (error) {
-    return {
-      success: false,
-      message: `Error al obtener estadísticas: ${error instanceof Error ? error.message : String(error)}`
-    };
-  }
+export async function realizarMovimientoIA(gameId: string): Promise<ActionResponse<GameView>> {
+  return respond(async () => toView(await service.makeAIMove(GameIdSchema.parse(gameId))));
+}
+
+export async function obtenerEstadisticas(): Promise<ActionResponse<GameStats>> {
+  return respond(() => service.getStats());
 }

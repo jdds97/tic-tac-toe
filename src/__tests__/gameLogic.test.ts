@@ -1,12 +1,6 @@
 import { GameRules } from '@/domain/rules/GameRules';
-import {
-  esTableroValido,
-  esMovimientoValido,
-  tableroLleno,
-  tableroVacio,
-  crearTableroVacio
-} from '@/lib/utils';
-import { Board } from '@/lib/types';
+import { GameEntity } from '@/domain/entities/Game';
+import { Board } from '@/domain/types';
 
 describe('Lógica de Tres en Raya', () => {
   describe('isWinningMove', () => {
@@ -41,33 +35,6 @@ describe('Lógica de Tres en Raya', () => {
         ['X', 'O', 'X'],
       ];
       expect(GameRules.isWinningMove(tablero, { fila: 2, columna: 2 }, 'X')).toBe(false);
-    });
-  });
-
-  describe('checkWinner', () => {
-    it('devuelve el símbolo ganador', () => {
-      const tablero: Board = [
-        ['X', 'X', 'X'],
-        [null, 'O', null],
-        ['O', null, null],
-      ];
-      expect(GameRules.checkWinner(tablero, { fila: 0, columna: 2 })).toBe('jugador');
-    });
-    it('devuelve empate si el tablero está lleno y no hay ganador', () => {
-      const tablero: Board = [
-        ['O', 'X', 'O'],
-        ['X', 'O', 'X'],
-        ['X', 'O', 'X'],
-      ];
-      expect(GameRules.checkWinner(tablero, { fila: 2, columna: 2 })).toBe('empate');
-    });
-    it('devuelve null si no hay ganador ni empate', () => {
-      const tablero: Board = [
-        ['O', 'X', null],
-        ['X', 'O', null],
-        ['X', null, null],
-      ];
-      expect(GameRules.checkWinner(tablero, { fila: 1, columna: 1 })).toBe(null);
     });
   });
 
@@ -151,42 +118,6 @@ describe('Lógica de Tres en Raya', () => {
   });
 });
 
-describe('Utilidades de Tres en Raya', () => {
-  it('valida tableros correctos e incorrectos', () => {
-    expect(esTableroValido([
-      [null, 'X', 'O'],
-      ['X', null, 'O'],
-      ['O', 'X', null],
-    ])).toBe(true);
-    expect(esTableroValido([
-      [null, 'X'],
-      ['X', null, 'O'],
-      ['O', 'X', null],
-    ])).toBe(false);
-    expect(esTableroValido('no es un tablero')).toBe(false);
-  });
-  it('valida movimientos válidos e inválidos', () => {
-    const tablero = crearTableroVacio();
-    expect(esMovimientoValido(tablero, { fila: 0, columna: 0 })).toBe(true);
-    tablero[0][0] = 'X';
-    expect(esMovimientoValido(tablero, { fila: 0, columna: 0 })).toBe(false);
-    expect(esMovimientoValido(tablero, { fila: 3, columna: 0 })).toBe(false);
-    expect(esMovimientoValido(tablero, { fila: 0, columna: -1 })).toBe(false);
-  });
-  it('detecta tablero lleno y vacío', () => {
-    const vacio = crearTableroVacio();
-    expect(tableroVacio(vacio)).toBe(true);
-    expect(tableroLleno(vacio)).toBe(false);
-    const lleno: Board = [
-      ['X', 'O', 'X'],
-      ['O', 'X', 'O'],
-      ['O', 'X', 'O'],
-    ];
-    expect(tableroLleno(lleno)).toBe(true);
-    expect(tableroVacio(lleno)).toBe(false);
-  });
-});
-
 describe('Jugar contra la máquina', () => {
   const copiar = (tablero: Board): Board => tablero.map(fila => [...fila]) as Board;
 
@@ -215,7 +146,7 @@ describe('Jugar contra la máquina', () => {
   }
 
   it('la máquina pierde en 12 partidas', () => {
-    const ganadas = partidasGanadas(crearTableroVacio(), []);
+    const ganadas = partidasGanadas(GameEntity.createNew('p').board, []);
     expect(ganadas).toHaveLength(12);
     expect(ganadas).toContainEqual(['00', '22', '20', '21']);
   });

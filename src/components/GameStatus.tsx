@@ -1,12 +1,18 @@
 import { FaSmile, FaFrown, FaMeh, FaRobot } from 'react-icons/fa';
-import { GameStatusProps } from '@/lib/types';
+import { GameState, Player } from '@/domain/types';
 
-export default function GameStatus({ estadoJuego, errorJuego, turno }: GameStatusProps) {
-  if (errorJuego) {
+interface GameStatusProps {
+  estadoJuego: GameState;
+  turno: Player;
+  error: string | null;
+}
+
+export default function GameStatus({ estadoJuego, turno, error }: GameStatusProps) {
+  if (error) {
     return (
       <div className="mt-4 text-xl text-red-600 font-bold flex items-center gap-2">
         <FaFrown className="text-3xl text-red-500 animate-shake" />
-        Error: {errorJuego}
+        Error: {error}
       </div>
     );
   }
@@ -49,7 +55,5 @@ export default function GameStatus({ estadoJuego, errorJuego, turno }: GameStatu
           ¡Empate!
         </div>
       );
-    default:
-      return null;
   }
 }

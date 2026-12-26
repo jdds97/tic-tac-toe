@@ -1,39 +1,24 @@
-import { GameStats, PlayerStats } from '@/lib/types';
+import { GameStats, Result } from '@/domain/types';
 
 export class StatsEntity {
   constructor(
-    public readonly playerWins: number = 0,
-    public readonly aiWins: number = 0,
-    public readonly draws: number = 0,
-    public readonly totalGames: number = 0
+    public readonly playerWins = 0,
+    public readonly aiWins = 0,
+    public readonly draws = 0
   ) {}
 
-  static createEmpty(): StatsEntity {
-    return new StatsEntity(0, 0, 0, 0);
-  }
-
-  addResult(result: 'jugador' | 'ia' | 'empate'): StatsEntity {
-    const newPlayerWins = result === 'jugador' ? this.playerWins + 1 : this.playerWins;
-    const newAiWins = result === 'ia' ? this.aiWins + 1 : this.aiWins;
-    const newDraws = result === 'empate' ? this.draws + 1 : this.draws;
-    const newTotalGames = this.totalGames + 1;
-
-    return new StatsEntity(newPlayerWins, newAiWins, newDraws, newTotalGames);
+  addResult(result: Result): StatsEntity {
+    return new StatsEntity(
+      this.playerWins + Number(result === 'jugador'),
+      this.aiWins + Number(result === 'ia'),
+      this.draws + Number(result === 'empate')
+    );
   }
 
   toGameStats(): GameStats {
-    const jugador: PlayerStats = {
-      victorias: this.playerWins,
-      empates: this.draws,
-      derrotas: this.aiWins
+    return {
+      jugador: { victorias: this.playerWins, empates: this.draws, derrotas: this.aiWins },
+      ia: { victorias: this.aiWins, empates: this.draws, derrotas: this.playerWins },
     };
-
-    const ia: PlayerStats = {
-      victorias: this.aiWins,
-      empates: this.draws,
-      derrotas: this.playerWins
-    };
-
-    return { jugador, ia };
   }
 }

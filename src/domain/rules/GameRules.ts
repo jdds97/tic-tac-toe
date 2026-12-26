@@ -1,23 +1,6 @@
-import { Board, GameState, Move, Player } from '@/lib/types';
+import { Board, GameState, Move } from '@/domain/types';
 
 export class GameRules {
-  static checkWinner(board: Board, lastMove: Move): Player | 'empate' | null {
-    const { fila, columna } = lastMove;
-    const player = board[fila][columna];
-    
-    if (!player) return null;
-
-    if (this.isWinningMove(board, lastMove, player)) {
-      return player === 'X' ? 'jugador' : 'ia';
-    }
-
-    if (this.isBoardFull(board)) {
-      return 'empate';
-    }
-
-    return null;
-  }
-
   static getGameState(board: Board): GameState {
     for (let i = 0; i < 3; i++) {
       if (board[i][0] && board[i][0] === board[i][1] && board[i][1] === board[i][2]) {

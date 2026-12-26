@@ -1,8 +1,7 @@
-import { useMemo } from 'react';
 import { FaCrown, FaRobot, FaUser } from 'react-icons/fa';
-import { GameStatsProps } from '@/lib/types';
+import { GameStats as Estadisticas } from '@/domain/types';
 
-function calcularRanking(estadisticas: GameStatsProps['estadisticas']) {
+function calcularRanking(estadisticas: Estadisticas) {
   return [
     {
       nombre: 'Jugador',
@@ -32,19 +31,13 @@ function calcularRanking(estadisticas: GameStatsProps['estadisticas']) {
     (a, b) => b.victorias * 3 + b.empates - (a.victorias * 3 + a.empates)
   );
 }
-// Componente para mostrar las estadísticas del juego
-// Este componente muestra el ranking de jugadores y la IA, así como sus victorias, empates y derrotas
-export default function GameStats({ estadisticas, cargando, error }: GameStatsProps) {
-  if (cargando) {
+
+export default function GameStats({ estadisticas }: { estadisticas: Estadisticas | null }) {
+  if (!estadisticas) {
     return <div className="mt-8 text-center p-4 animate-pulse text-gray-700">Cargando estadísticas...</div>;
   }
 
-  if (error) {
-    return <div className="mt-8 text-center p-4 text-red-500">Error: {error}</div>;
-  }
-
-  // Memoriza el ranking para evitar cálculos innecesarios
-  const ranking = useMemo(() => calcularRanking(estadisticas), [estadisticas]);
+  const ranking = calcularRanking(estadisticas);
 
   return (
     <section className="mt-10 w-full flex justify-center" aria-label="Ranking de partidas">
